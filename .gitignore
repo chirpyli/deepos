@@ -53,5 +53,12 @@ dkms.conf
 
 # debug information files
 *.dwo
+.vscode
+.codebuddy
 
 linux-0.12.tar.gz
+
+# Static site build output
+/website/docs/
+.venv/
+__pycache__/

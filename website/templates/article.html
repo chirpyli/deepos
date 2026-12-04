@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="%%DESCRIPTION%%">
+  <title>%%TITLE%% · %%SITE_TITLE%%</title>
+  <link rel="icon" type="image/svg+xml" href="%%PREFIX%%assets/favicon.svg">
+  <link rel="stylesheet" href="%%PREFIX%%assets/style.css">
+  <link rel="stylesheet" href="%%PREFIX%%assets/highlight.css">
+  <script type="module">
+    const sources = [
+      "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs",
+      "https://unpkg.com/mermaid@11.17.2/dist/mermaid.esm.min.mjs",
+    ];
+    let mermaid;
+    for (const source of sources) {
+      try {
+        mermaid = (await import(source)).default;
+        break;
+      } catch (error) {
+        console.warn("mermaid load failed:", source, error);
+      }
+    }
+    if (mermaid) {
+      mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "loose" });
+      await mermaid.run();
+    }
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="%%PREFIX%%"><span class="brand-mark" aria-hidden="true"></span>%%SITE_TITLE%%</a>
+      <nav aria-label="主导航">
+        <a href="%%PREFIX%%#categories">文档分类</a>
+        <a href="%%REPO_URL%%" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap article-page">
+    <div class="article-layout">
+      <article class="article">
+        <header class="article-header">
+          <p class="eyebrow">%%CATEGORY%%</p>
+          <h1>%%TITLE%%</h1>
+          <p class="article-desc">%%DESCRIPTION%%</p>
+          <div class="article-tags">%%TAGS%%</div>
+        </header>
+
+        <div class="article-body">%%BODY%%</div>
+      </article>
+
+      <aside class="article-sidebar" aria-label="文章目录">
+        <details class="page-toc" open>
+          <summary>目录</summary>
+          %%TOC%%
+        </details>
+      </aside>
+    </div>
+
+    <nav class="page-nav" aria-label="上下篇导航">
+      %%PREV%%
+      %%NEXT%%
+    </nav>
+
+    <p class="back-home"><a href="%%PREFIX%%#categories">← 返回文档列表</a></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <span>© %%YEAR%% DeepOS</span>
+      <span>Built with GitHub Pages</span>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      const layout = document.querySelector(".article-layout");
+      const toc = document.querySelector(".page-toc");
+      if (layout && toc) {
+        layout.classList.toggle("has-toc", Boolean(toc.querySelector("li")));
+      }
+
+      document.querySelectorAll(".article-body .highlight").forEach((block) => {
+        const pre = block.querySelector("pre");
+        if (!pre || block.querySelector(".code-fold")) return;
+        const lang = (block.className.match(/language-([\w+#-]+)/) || [])[1] || "code";
+        const lines = pre.textContent.replace(/\n$/, "").split("\n").length;
+        const label = `代码：${lang}，${lines} 行`;
+
+        block.dataset.foldSummary = `${lang} · ${lines} 行`;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "code-fold";
+        button.setAttribute("aria-expanded", "true");
+        button.setAttribute("aria-label", `折叠${label}`);
+        button.innerHTML =
+          '<span class="code-fold-icon" aria-hidden="true">▾</span><span class="code-fold-text">折叠</span>';
+        button.addEventListener("click", () => {
+          const collapsed = block.classList.toggle("collapsed");
+          button.setAttribute("aria-expanded", String(!collapsed));
+          button.setAttribute("aria-label", `${collapsed ? "展开" : "折叠"}${label}`);
+          button.querySelector(".code-fold-icon").textContent = collapsed ? "▸" : "▾";
+          button.querySelector(".code-fold-text").textContent = collapsed ? "展开" : "折叠";
+        });
+        block.prepend(button);
+      });
+    })();
+  </script>
+</body>
+</html>
