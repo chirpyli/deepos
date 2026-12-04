@@ -1,5 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DeepOS">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DeepOS 操作系统学习笔记">
   <rect width="64" height="64" rx="14" fill="#2256c9"/>
-  <rect x="12" y="14" width="40" height="36" rx="6" fill="none" stroke="#ffffff" stroke-width="3"/>
-  <path d="M21 27l7 5-7 5M33 38h11" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 19c7.5-3.5 15-3.5 22 0v27c-7-3.5-14.5-3.5-22 0z" fill="#ffffff"/>
+  <path d="M54 19c-7.5-3.5-15-3.5-22 0v27c7-3.5 14.5-3.5 22 0z" fill="#dbe7ff"/>
+  <path d="M32 19v27" fill="none" stroke="#2256c9" stroke-width="1.5"/>
+  <path d="M37 27l5 4-5 4M45 35h4" fill="none" stroke="#2256c9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
