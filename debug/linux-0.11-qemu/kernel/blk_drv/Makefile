@@ -6,22 +6,17 @@
 # unless it's something special (ie not a .c file).
 #
 
-AR	=gar
-AS	=gas
-LD	=gld
-LDFLAGS	=-s -x
-CC	=gcc
-CFLAGS	=-Wall -O -fstrength-reduce -fomit-frame-pointer -fcombine-regs \
-	-finline-functions -mstring-insns -nostdinc -I../../include
+include ../../config.mk
+
 CPP	=gcc -E -nostdinc -I../../include
 
 .c.s:
-	$(CC) $(CFLAGS) \
+	$(CC) $(CFLAGS) -nostdinc -I../../include \
 	-S -o $*.s $<
 .s.o:
-	$(AS) -c -o $*.o $<
+	$(AS) -o $*.o $<
 .c.o:
-	$(CC) $(CFLAGS) \
+	$(CC) $(CFLAGS) -nostdinc -I../../include \
 	-c -o $*.o $<
 
 OBJS  = ll_rw_blk.o floppy.o hd.o ramdisk.o

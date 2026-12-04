@@ -1,26 +1,22 @@
-AR	=gar
-AS	=gas
-CC	=gcc
-LD	=gld
-CFLAGS	=-Wall -O -fstrength-reduce -fcombine-regs -fomit-frame-pointer \
-	-mstring-insns -nostdinc -I../include
+include ../config.mk
+
 CPP	=gcc -E -nostdinc -I../include
 
 .c.s:
-	$(CC) $(CFLAGS) \
+	$(CC) $(CFLAGS) -nostdinc -I../include \
 	-S -o $*.s $<
-.c.o:
-	$(CC) $(CFLAGS) \
-	-c -o $*.o $<
 .s.o:
 	$(AS) -o $*.o $<
+.c.o:
+	$(CC) $(CFLAGS) -nostdinc -I../include \
+	-c -o $*.o $<
 
 OBJS=	open.o read_write.o inode.o file_table.o buffer.o super.o \
 	block_dev.o char_dev.o file_dev.o stat.o exec.o pipe.o namei.o \
 	bitmap.o fcntl.o ioctl.o truncate.o
 
 fs.o: $(OBJS)
-	$(LD) -r -o fs.o $(OBJS)
+	$(LD) -m elf_i386 -r -o fs.o $(OBJS)
 
 clean:
 	rm -f core *.o *.a tmp_make

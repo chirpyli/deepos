@@ -5,6 +5,7 @@
  */
 
 #define __LIBRARY__
+#define __KERNEL_MAIN__
 #include <unistd.h>
 #include <time.h>
 
@@ -20,10 +21,10 @@
  * won't be any messing with the stack from main(), but we define
  * some others too.
  */
-static inline _syscall0(int,fork)
-static inline _syscall0(int,pause)
+static inline __attribute__((always_inline)) _syscall0(int,fork)
+static inline __attribute__((always_inline)) _syscall0(int,pause)
 static inline _syscall1(int,setup,void *,BIOS)
-static inline _syscall0(int,sync)
+static inline __attribute__((always_inline)) _syscall0(int,sync)
 
 #include <linux/tty.h>
 #include <linux/sched.h>

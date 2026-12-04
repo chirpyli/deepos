@@ -1,26 +1,22 @@
-CC	=gcc
-CFLAGS	=-O -Wall -fstrength-reduce -fcombine-regs -fomit-frame-pointer \
-	-finline-functions -nostdinc -I../include
-AS	=gas
-AR	=gar
-LD	=gld
+include ../config.mk
+
 CPP	=gcc -E -nostdinc -I../include
 
-.c.o:
-	$(CC) $(CFLAGS) \
-	-c -o $*.o $<
+.c.s:
+	$(CC) $(CFLAGS) -nostdinc -I../include \
+	-S -o $*.s $<
 .s.o:
 	$(AS) -o $*.o $<
-.c.s:
-	$(CC) $(CFLAGS) \
-	-S -o $*.s $<
+.c.o:
+	$(CC) $(CFLAGS) -nostdinc -I../include \
+	-c -o $*.o $<
 
 OBJS	= memory.o page.o
 
 all: mm.o
 
 mm.o: $(OBJS)
-	$(LD) -r -o mm.o $(OBJS)
+	$(LD) -m elf_i386 -r -o mm.o $(OBJS)
 
 clean:
 	rm -f core *.o *.a tmp_make

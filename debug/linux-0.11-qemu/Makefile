@@ -7,12 +7,9 @@ RAMDISK = #-DRAMDISK=512
 AS86	=as86 -0 -a
 LD86	=ld86 -0
 
-AS	=gas
-LD	=gld
-LDFLAGS	=-s -x -M
+include config.mk
+
 CC	=gcc $(RAMDISK)
-CFLAGS	=-Wall -O -fstrength-reduce -fomit-frame-pointer \
--fcombine-regs -mstring-insns
 CPP	=cpp -nostdinc -Iinclude
 
 #
@@ -20,7 +17,7 @@ CPP	=cpp -nostdinc -Iinclude
 # This can be either FLOPPY, /dev/xxxx or empty, in which case the
 # default of /dev/hd6 is used by 'build'.
 #
-ROOT_DEV=/dev/hd6
+ROOT_DEV=
 
 ARCHIVES=kernel/kernel.o mm/mm.o fs/fs.o
 DRIVERS =kernel/blk_drv/blk_drv.a kernel/chr_drv/chr_drv.a
@@ -31,7 +28,7 @@ LIBS	=lib/lib.a
 	$(CC) $(CFLAGS) \
 	-nostdinc -Iinclude -S -o $*.s $<
 .s.o:
-	$(AS) -c -o $*.o $<
+	$(AS) -o $*.o $<
 .c.o:
 	$(CC) $(CFLAGS) \
 	-nostdinc -Iinclude -c -o $*.o $<
@@ -39,15 +36,15 @@ LIBS	=lib/lib.a
 all:	Image
 
 Image: boot/bootsect boot/setup tools/system tools/build
-	tools/build boot/bootsect boot/setup tools/system $(ROOT_DEV) > Image
+	objcopy -O binary -R .note -R .comment -R .eh_frame tools/system tools/kernel
+	tools/build boot/bootsect boot/setup tools/kernel $(ROOT_DEV) > Image
 	sync
 
 disk: Image
 	dd bs=8192 if=Image of=/dev/PS0
 
 tools/build: tools/build.c
-	$(CC) $(CFLAGS) \
-	-o tools/build tools/build.c
+	gcc -O2 -Wall -o tools/build tools/build.c
 
 boot/head.o: boot/head.s
 
@@ -58,7 +55,8 @@ tools/system:	boot/head.o init/main.o \
 	$(DRIVERS) \
 	$(MATH) \
 	$(LIBS) \
-	-o tools/system > System.map
+	-o tools/system
+	nm tools/system | sort > System.map
 
 kernel/math/math.a:
 	(cd kernel/math; make)
@@ -96,11 +94,22 @@ tmp.s:	boot/bootsect.s tools/system
 
 clean:
 	rm -f Image System.map tmp_make core boot/bootsect boot/setup
-	rm -f init/*.o tools/system tools/build boot/*.o
+	rm -f init/*.o tools/system tools/kernel tools/build boot/*.o
 	(cd mm;make clean)
 	(cd fs;make clean)
 	(cd kernel;make clean)
 	(cd lib;make clean)
+
+QEMU		= qemu-system-i386
+QEMU_DISKS	= -drive file=Image,format=raw,if=floppy \
+		  -drive file=empty-hda.img,format=raw,if=ide,index=0 \
+		  -drive file=hdc-0.11.img,format=raw,if=ide,index=1
+
+start: Image
+	$(QEMU) -m 16M -boot a $(QEMU_DISKS) -display curses
+
+debug: Image
+	$(QEMU) -m 16M -boot a $(QEMU_DISKS) -display curses -s -S
 
 backup: clean
 	(cd .. ; tar cf - linux | compress - > backup.Z)
