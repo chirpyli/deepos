@@ -76,3 +76,7 @@ debug/linux-0.11-qemu/tools/build
 debug/linux-0.11-qemu/boot/bootsect
 debug/linux-0.11-qemu/boot/setup
 debug/linux-0.11-qemu/kernel/chr_drv/keyboard.s
+
+# clangd source navigation
+compile_commands.json
+.cache/
