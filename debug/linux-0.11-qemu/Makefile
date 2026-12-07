@@ -101,14 +101,26 @@ clean:
 	(cd lib;make clean)
 
 QEMU		= qemu-system-i386
+
+# 根文件系统镜像。内核编译时写入的 ROOT_DEV 是 (3, 6)，
+# 即 hd6 = 第二个 IDE 盘的第一个分区，所以这个镜像必须是
+# 带合法 MBR（分区类型 0x81 = MINIX）的磁盘镜像，
+# 且分区 1 上是一个 MINIX v1 文件系统（1024 字节块、14 字符文件名、
+# 超级块魔数 0x137F、根 inode 号 1）。
+ROOTDISK	= root-0.11.img
+
 QEMU_DISKS	= -drive file=Image,format=raw,if=floppy \
-		  -drive file=empty-hda.img,format=raw,if=ide,index=0 \
-		  -drive file=hdc-0.11.img,format=raw,if=ide,index=1
+		  -drive file=empty-hda.img,format=raw,if=ide,index=0
+ifneq ($(wildcard $(ROOTDISK)),)
+QEMU_DISKS	+= -drive file=$(ROOTDISK),format=raw,if=ide,index=1
+endif
 
 start: Image
+	@test -f $(ROOTDISK) || echo "警告: 缺少 $(ROOTDISK)，内核将无法挂载根设备 (3, 6)"
 	$(QEMU) -m 16M -boot a $(QEMU_DISKS) -display curses
 
 debug: Image
+	@test -f $(ROOTDISK) || echo "警告: 缺少 $(ROOTDISK)，内核将无法挂载根设备 (3, 6)"
 	$(QEMU) -m 16M -boot a $(QEMU_DISKS) -display curses -s -S
 
 backup: clean
