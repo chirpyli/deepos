@@ -1,14 +1,14 @@
 ---
-title: "Linux 启动过程中的 setup.s 与 head.s"
+title: "Linux 0.11 启动过程：从实模式到保护模式"
 slug: linux-0-11-setup-and-head
 description: "从 CPU 体系结构到保护模式，解释 setup.s 与 head.s 为什么这样设计：它们如何解决 BIOS 参数交接、搬运内核、A20、中断重映射、GDT/IDT、分页和进入 main() 等核心问题。"
 category: linux0.11
 order: 20
-tags: [linux-0.11, boot, setup, head, protected-mode, x86]
+tags: [linux-0.11,protected-mode, x86]
 draft: false
 ---
 
-# Linux 启动过程中的 setup.s 与 head.s
+# Linux 0.11 启动过程：从实模式到保护模式
 
 CPU上电后处在实模式，而Linux内核需要运行在32位保护模式。`setup.s` 和 `head.s` 存在的根本目的，就是完成从前者到后者的过渡。
 
@@ -20,40 +20,7 @@ CPU上电后处在实模式，而Linux内核需要运行在32位保护模式。`
 - **没有保护**：没有特权级、没有内存保护、没有分页，任何代码都能访问任意物理地址；
 - **依赖 BIOS**：中断向量表 IVT 由 BIOS 建立，磁盘、显示、内存探测都靠 BIOS 中断服务。
 
-因此，实模式的优点是**足够简单，能让启动代码马上跑起来**；缺点是**能力太弱，无法支撑真正的现代操作系统内核**。Linux 0.11 只能在实模式里完成 `bootsect.s` 和 `setup.s` 的早期准备工作，进入 `head.s` 之前必须切换到 32 位保护模式。
-
-
-```mermaid
-flowchart LR
-    subgraph CPU["CPU 视角"]
-        A1["实模式<br/>16 位段:偏移<br/>1MB 空间"]
-        A2["保护模式<br/>32 位线性地址<br/>段 + 页 + 特权级"]
-        A1 --> A2
-    end
-
-    subgraph BIOS["BIOS 视角"]
-        B1["POST 自检"]
-        B2["读取启动扇区"]
-        B3["提供 int 0x10/0x13/0x15"]
-        B1 --> B2 --> B3
-    end
-
-    subgraph Kernel["内核视角"]
-        C1["采集硬件参数"]
-        C2["建立 GDT/IDT"]
-        C3["开启分页"]
-        C4["进入 main()"]
-        C1 --> C2 --> C3 --> C4
-    end
-
-    B3 --> C1
-    A2 --> C2
-```
-
-`setup.s` 站在 BIOS 与内核之间，它必须赶在 BIOS 失效前完成参数采集；  
-`head.s` 站在保护模式与 C 内核之间，它必须赶在 `main()` 执行前搭好运行环境。
-
-
+因此，实模式的优点是**足够简单，能让启动代码马上跑起来**；缺点是**能力太弱，无法支撑真正的现代操作系统内核**。
 
 ## 2. 保护模式
 
