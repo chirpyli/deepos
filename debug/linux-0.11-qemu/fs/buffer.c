@@ -24,7 +24,6 @@
 #include <linux/sched.h>
 #include <linux/kernel.h>
 #include <asm/system.h>
-#include <asm/io.h>
 
 extern int end;
 struct buffer_head * start_buffer = (struct buffer_head *) &end;
@@ -280,12 +279,22 @@ struct buffer_head * bread(int dev,int block)
 	return NULL;
 }
 
-#define COPYBLK(from,to) \
-__asm__("cld\n\t" \
-	"rep\n\t" \
-	"movsl\n\t" \
-	::"c" (BLOCK_SIZE/4),"S" (from),"D" (to) \
-	)
+/*
+ * rep movsl 会改写 esi/edi/ecx，必须声明为读写操作数。
+ * 否则 GCC 认为寄存器没变，bread_page 连续 4 次拷贝时会写到
+ * 目标页之后的物理页（实测覆盖了 task_struct）。
+ */
+#define COPYBLK(from,to) do { \
+	unsigned long __s = (unsigned long) (from); \
+	unsigned long __d = (unsigned long) (to); \
+	unsigned long __c = BLOCK_SIZE/4; \
+	__asm__ volatile ("cld\n\t" \
+		"rep\n\t" \
+		"movsl\n\t" \
+		: "+S" (__s),"+D" (__d),"+c" (__c) \
+		: \
+		: "memory"); \
+} while (0)
 
 /*
  * bread_page reads four buffers into memory at the desired address. It's
@@ -293,6 +302,7 @@ __asm__("cld\n\t" \
  * all at the same time, not waiting for one to be read, and then another
  * etc.
  */
+
 void bread_page(unsigned long address,int dev,int b[4])
 {
 	struct buffer_head * bh[4];
