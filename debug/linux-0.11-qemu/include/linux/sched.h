@@ -193,8 +193,10 @@ __asm__("movw %%dx,%0\n\t" \
 	"movb %%dh,%2" \
 	: "=m" (*((addr)+2)), \
 	  "=m" (*((addr)+4)), \
-	  "=m" (*((addr)+7)) \
-	: "d" (__base)); \
+	  "=m" (*((addr)+7)), \
+	  "+d" (__base) \
+	: \
+	: "memory"); \
 })
 
 #define _set_limit(addr,limit) ({ \
@@ -206,8 +208,10 @@ __asm__("movw %%dx,%0\n\t" \
 	"orb %%dh,%%dl\n\t" \
 	"movb %%dl,%1" \
 	: "=m" (*(addr)), \
-	  "+m" (*((addr)+6)) \
-	: "d" (__limit)); \
+	  "+m" (*((addr)+6)), \
+	  "+d" (__limit) \
+	: \
+	: "memory"); \
 })
 
 #define set_base(ldt,base) _set_base( ((char *)&(ldt)) , base )
