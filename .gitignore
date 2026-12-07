@@ -56,7 +56,10 @@ dkms.conf
 .vscode
 .codebuddy
 
-linux-0.12.tar.gz
+archive
+archive/linux-0.11.tar.gz
+archive/linux-0.12.tar.gz
+archive/*.pdf
 
 # Static site build output
 /website/docs/
