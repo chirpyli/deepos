@@ -141,6 +141,25 @@ void schedule(void)
 	switch_to(next);
 }
 
+/*
+ * 列出所有进程（供用户态 ps 命令调用）。
+ * 0.11 没有 /proc，只能由内核把 task[] 读出来打印。
+ */
+int sys_ps(void)
+{
+	int i;
+	struct task_struct * p;
+
+	printk(" PID  NR STATE CNT PRIO\n\r");
+	for (i = 0 ; i < NR_TASKS ; i++) {
+		if (!(p = task[i]))
+			continue;
+		printk("%4d %3d %5d %3d %4d\n\r",
+			p->pid, i, p->state, p->counter, p->priority);
+	}
+	return 0;
+}
+
 int sys_pause(void)
 {
 	current->state = TASK_INTERRUPTIBLE;
