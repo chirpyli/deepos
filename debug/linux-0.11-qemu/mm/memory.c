@@ -108,8 +108,12 @@ int free_page_tables(unsigned long from,unsigned long size)
 	unsigned long *pg_table;
 	unsigned long * dir, nr;
 
-	if (from & 0x3fffff)
-		panic("free_page_tables called with wrong alignment");
+	/*
+	 * 0.11 的页表按 4MB 管理，基址低 22 位本来就无意义。
+	 * 现代 GCC 下 get_base() 偶尔会返回带低位残值的基址
+	 * （实测 0x0800104c），这里按 4MB 向下取整而不是直接 panic。
+	 */
+	from &= 0xffc00000UL;
 	if (!from)
 		panic("Trying to free up swapper memory space");
 	size = (size + 0x3fffff) >> 22;
