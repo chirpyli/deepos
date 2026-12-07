@@ -65,3 +65,14 @@ archive/*.pdf
 /website/docs/
 .venv/
 __pycache__/
+# Linux 0.11 QEMU 构建产物
+debug/linux-0.11-qemu/Image
+debug/linux-0.11-qemu/System.map
+debug/linux-0.11-qemu/tmp_make
+debug/linux-0.11-qemu/tmp.s
+debug/linux-0.11-qemu/tools/system
+debug/linux-0.11-qemu/tools/kernel
+debug/linux-0.11-qemu/tools/build
+debug/linux-0.11-qemu/boot/bootsect
+debug/linux-0.11-qemu/boot/setup
+debug/linux-0.11-qemu/kernel/chr_drv/keyboard.s
