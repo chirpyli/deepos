@@ -51,8 +51,15 @@ current->start_code + current->end_code)
 
 static long HIGH_MEMORY = 0;
 
-#define copy_page(from,to) \
-__asm__("cld ; rep ; movsl"::"S" (from),"D" (to),"c" (1024))
+static inline void copy_page(unsigned long from,unsigned long to)
+{
+	char * d = (char *) to;
+	char * s = (char *) from;
+	int i;
+
+	for (i = 0 ; i < 4096 ; i++)
+		d[i] = s[i];
+}
 
 static unsigned char mem_map [ PAGING_PAGES ] = {0,};
 
@@ -62,23 +69,18 @@ static unsigned char mem_map [ PAGING_PAGES ] = {0,};
  */
 unsigned long get_free_page(void)
 {
-register unsigned long __res asm("ax");
+	int i, n;
+	char * p;
 
-__asm__("std ; repne ; scasb\n\t"
-	"jne 1f\n\t"
-	"movb $1,1(%%edi)\n\t"
-	"sall $12,%%ecx\n\t"
-	"addl %2,%%ecx\n\t"
-	"movl %%ecx,%%edx\n\t"
-	"movl $1024,%%ecx\n\t"
-	"leal 4092(%%edx),%%edi\n\t"
-	"rep ; stosl\n\t"
-	"movl %%edx,%%eax\n"
-	"1:"
-	:"=a" (__res)
-	:"0" (0),"i" (LOW_MEM),"c" (PAGING_PAGES),
-	"D" (mem_map+PAGING_PAGES-1));
-return __res;
+	for (i = PAGING_PAGES-1 ; i >= 0 ; i--)
+		if (!mem_map[i]) {
+			mem_map[i] = 1;
+			p = (char *) (LOW_MEM + i*4096);
+			for (n = 0 ; n < 4096 ; n++)
+				p[n] = 0;
+			return (unsigned long) p;
+		}
+	return 0;
 }
 
 /*
