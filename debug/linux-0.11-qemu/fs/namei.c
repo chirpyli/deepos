@@ -62,19 +62,21 @@ static int permission(struct m_inode * inode,int mask)
  */
 static int match(int len,const char * name,struct dir_entry * de)
 {
-	register int same __asm__("ax");
+	int i;
 
 	if (!de || !de->inode || len > NAME_LEN)
 		return 0;
 	if (len < NAME_LEN && de->name[len])
 		return 0;
-	__asm__("cld\n\t"
-		"fs ; repe ; cmpsb\n\t"
-		"setz %%al"
-		:"=a" (same)
-		:"0" (0),"S" ((long) name),"D" ((long) de->name),"c" (len)
-		);
-	return same;
+	/*
+	 * 这里不用 repe cmpsb：内联汇编的输入寄存器会被指令改写，
+	 * 现代 GCC 不知道这一点，循环中不会重新装载指针。
+	 * 目录名最长 14 字节，逐字节比较足够快。
+	 */
+	for (i = 0 ; i < len ; i++)
+		if (get_fs_byte(name+i) != de->name[i])
+			return 0;
+	return 1;
 }
 
 /*
