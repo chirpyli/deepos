@@ -20,6 +20,10 @@ BIOS → bootsect.s → setup.s → head.s → main()
 
 理解bootsect，关键是理解早期PC启动机制中的一个根本限制：BIOS只负责把启动扇区读入内存，并不知道如何加载一个完整的Linux内核，因此必须先有一段小程序把内核加载起来。
 
+![image](../assets/linux0.11/Linux-0.11-image.png)
+
+当PC的电源打开后，80x86结构的CPU将自动进入实模式，并从地址0xFFFF0（8086，现代CPU并不是这个地址了0xFFFFFFF0）开始自动执行程序代码，这个地址通常是ROM-BIOS中的地址。PC机的BIOS将执行某些系统的检测，并在物理地址0处开始初始化中断向量。此后，它将可启动设备的第一个扇区（磁盘引导扇区，512 字节）读入内存地址0x7C00处，并跳转到这个地方。启动设备通常是硬盘。
+
 ## 1. 启动扇区
 
 **启动扇区（boot sector）** 是启动设备上被 BIOS 首先读取并执行的 **512 字节扇区**。它不是普通文件，也不是由文件系统管理的一段数据，而是按照物理位置存放在启动设备最前面的裸二进制内容。
@@ -124,6 +128,12 @@ bootsect必须充当一层“最小加载器”：把后续启动阶段需要的
 
 ## 4. bootsect 的核心功能
 
+核心功能：
+- **加载 setup** ： 从启动盘第2扇区开始读取4个扇区，放到`0x90200`。
+- **加载 system** ： 把Linux内核主体加载到`0x10000`。
+- **跳转到 setup**  执行`jmpi 0,SETUPSEG`把控制权交给`setup.s`。
+
+
 `bootsect.s` 需要完成的工作可以概括为八件事：
 
 ```mermaid
@@ -136,67 +146,3 @@ flowchart TD
     F --> G["确定 ROOT_DEV<br/>关闭软驱马达"]
     G --> H["跳转 setup<br/>0x9020:0000"]
 ```
-
-具体来说：
-
-1. **自我搬移**  
-   从 `0x7C00` 搬到 `0x90000`，让出初始加载位置。
-
-2. **加载 setup**  
-   从启动盘第 2 扇区开始读取 4 个扇区，放到 `0x90200`。
-
-3. **获取磁盘参数**  
-   调用 BIOS `int 0x13` 的 `AH=0x08` 功能，获取每磁道扇区数。
-
-4. **打印启动提示**  
-   调用 BIOS `int 0x10` 显示：
-
-   ```text
-   Loading system ...
-   ```
-
-5. **加载 system**  
-   把 Linux 内核主体加载到 `0x10000`。
-
-6. **避免跨 64KB 边界**  
-   实模式下段内偏移只有 16 位，加载代码必须小心处理段边界。
-
-7. **确定根设备**  
-   使用源码中的 `ROOT_DEV`，或者在必要时根据软盘类型推断。
-
-8. **跳转到 setup**  
-   执行：
-
-   ```asm
-   jmpi 0,SETUPSEG
-   ```
-
-   把控制权交给 `setup.s`。
-
-
-
-## 5. 一次完整启动的时序图
-
-```mermaid
-sequenceDiagram
-    participant BIOS
-    participant Boot as bootsect
-    participant Disk as 启动设备
-    participant Setup as setup.s
-
-    BIOS->>Boot: 读取第 1 扇区到 0x7C00
-    Boot->>Boot: 检查 0xAA55 后跳转执行
-    Boot->>Boot: 自我搬移到 0x90000
-    Boot->>Disk: int 0x13 读取 setup 4 个扇区
-    Disk-->>Boot: setup → 0x90200
-    Boot->>Disk: int 0x13 获取磁盘参数
-    Boot->>Boot: 保存 sectors
-    Boot->>BIOS: int 0x10 打印 Loading system
-    Boot->>Disk: read_it 读取 system
-    Disk-->>Boot: system → 0x10000
-    Boot->>Boot: 确定 ROOT_DEV，关闭软驱马达
-    Boot->>Setup: jmpi 0,SETUPSEG
-```
-
-
-
