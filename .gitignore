@@ -80,3 +80,4 @@ debug/linux-0.11-qemu/kernel/chr_drv/keyboard.s
 # clangd source navigation
 compile_commands.json
 .cache/
+scripts/

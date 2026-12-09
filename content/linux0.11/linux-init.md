@@ -1,3 +1,13 @@
+---
+title: "Linux 0.11 内核初始化与进程调度"
+slug: linux-init
+description: "从 main() 的内核初始化到 0 号进程、fork 与 schedule()，讲清楚 Linux 0.11 如何从单执行流进入多进程调度。"
+category: linux0.11
+order: 30
+tags: [linux-0.11, kernel-init, process-scheduling]
+draft: false
+---
+
 # Linux 0.11 内核初始化与进程调度
 
 `head.s`执行完进入`main()`时，CPU已处于保护模式并开启了分页，GDT/IDT 也已建立。但中断仍处于关闭状态，系统只有一个执行流、还没有任务调度、设备驱动和文件系统，因此无法运行用户程序。即，当前内核还在初始化阶段，还没有完成内核的初始化，没有进程调度，不能执行用户应用程序，需要内核进行一段初始化工作，完成之后才能执行用户应用程序。

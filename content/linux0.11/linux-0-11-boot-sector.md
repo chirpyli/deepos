@@ -20,9 +20,11 @@ BIOS → bootsect.s → setup.s → head.s → main()
 
 理解bootsect，关键是理解早期PC启动机制中的一个根本限制：BIOS只负责把启动扇区读入内存，并不知道如何加载一个完整的Linux内核，因此必须先有一段小程序把内核加载起来。
 
-![image](../assets/linux0.11/Linux-0.11-image.png)
 
 当PC的电源打开后，80x86结构的CPU将自动进入实模式，并从地址0xFFFF0（8086，现代CPU并不是这个地址了0xFFFFFFF0）开始自动执行程序代码，这个地址通常是ROM-BIOS中的地址。PC机的BIOS将执行某些系统的检测，并在物理地址0处开始初始化中断向量。此后，它将可启动设备的第一个扇区（磁盘引导扇区，512 字节）读入内存地址0x7C00处，并跳转到这个地方。启动设备通常是硬盘。
+
+
+> 参考书籍： 《Linux内核v0.11完全注释》
 
 ## 1. 启动扇区
 
@@ -72,6 +74,9 @@ flowchart LR
 ```
 
 从图上看，`bootsect` 处在 **BIOS 与 setup 之间**。它是 BIOS 交给内核控制权后的第一段代码。
+
+![image](../assets/linux0.11/Linux-0.11-image.png)
+
 
 它的边界也很重要：
 
@@ -146,3 +151,4 @@ flowchart TD
     F --> G["确定 ROOT_DEV<br/>关闭软驱马达"]
     G --> H["跳转 setup<br/>0x9020:0000"]
 ```
+

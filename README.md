@@ -1,6 +1,6 @@
 # DeepOS
 
-操作系统学习笔记，聚焦 Linux 0.11 内核源码分析与注释。网站由 `content/` 目录下的 Markdown 自动生成，日常只需编辑文档。
+操作系统学习笔记。网站由 `content/` 目录下的 Markdown 自动生成，日常只需编辑文档。
 
 站点：<https://chirpyli.github.io/deepos/>
 
