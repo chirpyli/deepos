@@ -30,8 +30,23 @@
  *	2C(%esp) - %oldss
  */
 
+/*
+ * 中文说明：本文件实现 int 0x80 系统调用入口，以及部分中断/异常入口。
+ * 这些入口通常先把寄存器按统一顺序压栈，把 ds/es 切换到内核数据段
+ * （0x10），并让 fs 指向用户数据段（0x17），然后调用相应的 C 函数。
+ *
+ * 系统调用、定时器中断和协处理器相关异常返回时，会进入公共路径
+ * ret_from_sys_call：先检查是否需要重新调度，再检查是否有未阻塞的
+ * 用户态信号需要处理；最后恢复寄存器并通过 iret 返回原程序。
+ *
+ * 文件开头给出的寄存器偏移对应 ret_from_sys_call 处的栈帧；下面的
+ * state/counter/signal 等宏是 task_struct 中的字段偏移。
+ */
+
+# 子进程退出或终止时发送给父进程的信号编号。
 SIG_CHLD	= 17
 
+# 栈帧中各寄存器的偏移，与文件开头给出的栈布局一致。
 EAX		= 0x00
 EBX		= 0x04
 ECX		= 0x08
@@ -45,6 +60,7 @@ EFLAGS		= 0x24
 OLDESP		= 0x28
 OLDSS		= 0x2C
 
+# task_struct 中常用字段的偏移（见 include/linux/sched.h）。
 state	= 0		# these are offsets into the task-struct.
 counter	= 4
 priority = 8
@@ -52,31 +68,42 @@ signal	= 12
 sigaction = 16		# MUST be 16 (=len of sigaction)
 blocked = (33*16)
 
+# sigaction 结构内部字段偏移（见 include/signal.h）。
 # offsets within sigaction
 sa_handler = 0
 sa_mask = 4
 sa_flags = 8
 sa_restorer = 12
 
+# Linux 0.11 内建的系统调用总数。
 nr_system_calls = 72
 
 /*
  * Ok, I get parallel printer interrupts while using the floppy for some
  * strange reason. Urgel. Now I just ignore them.
  */
+
+# 声明供中断描述符表和 C 模块使用的全局入口。
 .globl _system_call,_sys_fork,_timer_interrupt,_sys_execve
 .globl _hd_interrupt,_floppy_interrupt,_parallel_interrupt
 .globl _device_not_available, _coprocessor_error
 
 .align 2
+# 非法系统调用号：在 eax 中返回 -1，然后直接从中断返回。
 bad_sys_call:
 	movl $-1,%eax
 	iret
 .align 2
+# 重新调度入口：先把 ret_from_sys_call 作为“返回地址”压栈，
+# 这样 schedule() 执行完后会继续完成信号检查和现场恢复。
 reschedule:
 	pushl $ret_from_sys_call
 	jmp _schedule
 .align 2
+# int 0x80 -- Linux 系统调用入口；eax 中是系统调用号，
+# ebx/ecx/edx 依次传递最多三个参数。
+# call _sys_call_table(,%eax,4) 以 eax 为索引从 sys_call_table 取函数地址；
+# 返回值先压栈保存，随后检查当前进程是否因状态变化或时间片耗尽而需要调度。
 _system_call:
 	cmpl $nr_system_calls-1,%eax
 	ja bad_sys_call
@@ -98,6 +125,10 @@ _system_call:
 	jne reschedule
 	cmpl $0,counter(%eax)		# counter
 	je reschedule
+# 系统调用及部分中断处理后的公共返回路径：
+# 跳过 task[0]，并要求原代码段/栈段表明是从用户态进入的，
+# 才计算未被阻塞的最低编号信号并调用 do_signal() 处理。
+# 最后恢复所有保存的寄存器并执行 iret。
 ret_from_sys_call:
 	movl _current,%eax		# task[0] cannot have signals
 	cmpl _task,%eax
@@ -128,6 +159,8 @@ ret_from_sys_call:
 	iret
 
 .align 2
+# int 16 -- 协处理器错误异常；保存现场、设置段寄存器，
+# 把 ret_from_sys_call 压栈作为返回地址后跳到 math_error。
 _coprocessor_error:
 	push %ds
 	push %es
@@ -145,6 +178,9 @@ _coprocessor_error:
 	jmp _math_error
 
 .align 2
+# int 7 -- 设备不可用（协处理器未就绪）。
+# 清除 TS 后检查 CR0 的 EM 位：未启用仿真时恢复协处理器状态；
+# 启用仿真时额外保存 ebp/esi/edi，并调用 math_emulate。
 _device_not_available:
 	push %ds
 	push %es
@@ -173,6 +209,9 @@ _device_not_available:
 	ret
 
 .align 2
+# int 0x20 -- 定时器中断：jiffies 加一，向 8259A 主片发送 EOI，
+# 从原 CS 中取出当前特权级 CPL 作为参数调用 do_timer()，
+# 然后进入 ret_from_sys_call 完成调度/信号检查。
 _timer_interrupt:
 	push %ds		# save ds,es and put kernel data space
 	push %es		# into them. %fs is used by _system_call
@@ -197,6 +236,8 @@ _timer_interrupt:
 	jmp ret_from_sys_call
 
 .align 2
+# sys_execve 的低级入口：把栈中保存的用户 EIP 地址传给 do_execve()，
+# 供其读取可执行文件路径和参数指针。
 _sys_execve:
 	lea EIP(%esp),%eax
 	pushl %eax
@@ -205,6 +246,8 @@ _sys_execve:
 	ret
 
 .align 2
+# sys_fork 的低级入口：先调用 find_empty_process() 取得 pid，
+# 若成功则把寄存器和 pid 压栈，调用 copy_process() 创建子进程。
 _sys_fork:
 	call _find_empty_process
 	testl %eax,%eax
@@ -218,6 +261,8 @@ _sys_fork:
 	addl $20,%esp
 1:	ret
 
+# int 0x2e -- 硬盘中断：向 8259A 从片/主片发送 EOI 后，
+# 原子取出 do_hd 处理函数指针；为 NULL 时使用 unexpected_hd_interrupt。
 _hd_interrupt:
 	pushl %eax
 	pushl %ecx
@@ -249,6 +294,8 @@ _hd_interrupt:
 	popl %eax
 	iret
 
+# int 0x26 -- 软盘中断：向 8259A 主片发送 EOI，取出 do_floppy 函数指针；
+# 为 NULL 时使用 unexpected_floppy_interrupt。
 _floppy_interrupt:
 	pushl %eax
 	pushl %ecx
@@ -277,6 +324,7 @@ _floppy_interrupt:
 	popl %eax
 	iret
 
+# 并行口中断在这里被忽略，只向主 8259A 发送 EOI 后返回。
 _parallel_interrupt:
 	pushl %eax
 	movb $0x20,%al

@@ -11,6 +11,13 @@
  * the page directory will exist. The startup code will be overwritten by
  * the page directory.
  */
+ /*
+ *  head.s 包含 32 位启动代码（32-bit startup code）。
+ *
+ * 注意！！！启动过程发生在绝对地址 0x00000000，该地址也是页目录（page directory）将要存放的位置。
+ * 启动代码（startup code）将被页目录覆盖。
+ */
+
 .text
 .globl _idt,_gdt,_pg_dir,_tmp_floppy_area
 _pg_dir:
@@ -194,6 +201,29 @@ ignore_int:
  * some kind of marker at them (search for "16Mb"), but I
  * won't guarantee that's all :-( )
  */
+
+/*
+ * Setup_paging
+ *
+ * 该例程通过在 cr0 中设置 page bit（PG 位）来建立 paging（分页机制）。
+ * 这里会设置 page tables（页表），对前 16MB 进行 identity-mapping（恒等映射）。
+ * pager（分页机制）假定不会产生 illegal addresses（非法地址）
+ * （例如在一台 4MB 的机器上访问 >4MB 的地址）。
+ *
+ * 注意！虽然该例程会 identity-map（恒等映射）所有物理内存，
+ * 但只有 kernel page functions（内核页面函数）会直接使用 >1MB 的地址。
+ * 所有“普通”函数只使用低 1MB，或者只使用 local data space（局部数据空间）；
+ * 后者会被映射到其他地方——这部分由 mm 负责跟踪管理。
+ *
+ * 对于内存超过 16MB 的人来说，那就没办法了。
+ * 我自己没有那么多内存，你们为什么要有呢 :-) 源码就在这里，改它。
+ * （说真的——这不应该太难，主要就是修改一些常量等。
+ * 我把它保留在 16MB，因为我的机器甚至无法扩展超过这个容量
+ * （好吧，它确实很便宜 :-)）。
+ * 我曾尝试通过某种标记指出哪些常量需要修改（搜索 "16Mb"），
+ * 但我不能保证那就是全部 :-( ）
+ */
+
 .align 2
 setup_paging:
 	movl $1024*5,%ecx		/* 5 pages - pg_dir+4 page tables */

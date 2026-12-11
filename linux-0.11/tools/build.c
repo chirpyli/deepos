@@ -5,21 +5,44 @@
  */
 
 /*
- * This file builds a disk-image from three different files:
+ * 本文件由三个不同的文件构建一个磁盘映像（disk-image）：
  *
- * - bootsect: max 510 bytes of 8086 machine code, loads the rest
- * - setup: max 4 sectors of 8086 machine code, sets up system parm
- * - system: 80386 code for actual system
+ * - bootsect：最多 510 字节的 8086 机器码，用于加载其余部分
+ * - setup：最多 4 个扇区的 8086 机器码，用于设置系统参数
+ * - system：实际系统的 80386 代码
  *
- * It does some checking that all files are of the correct type, and
- * just writes the result to stdout, removing headers and padding to
- * the right amount. It also writes some system data to stderr.
+ * 本程序会检查所有文件的类型是否正确，然后仅将结果写入 stdout，
+ * 同时去掉文件头（header）并填充（padding）到合适的长度。
+ * 它还会将一些系统数据写入 stderr。
  */
 
 /*
- * Changes by tytso to allow root device specification
+ * tytso 的修改：允许指定根设备（root device）
  */
 
+/*
+ * 构建内核镜像：
+ * 512 字节 bootsect
+ * + setup（最多 4 个扇区）
+ * + system（真正的 80386 内核代码）
+ * = Image
+
+ * 把bootsect、setup、system三个带可执行文件头的产物，校验、去头、补齐并按固定布局
+ * 拼成一个可直接写入启动设备的原始镜像 Image，同时把根设备号写入引导扇区。
+ * 它解决的是“链接器产物不能直接启动”的问题
+
+ # 构建关系：
+ # bootsect.s --as86/ld86--> bootsect ─┐
+ # setup.s    --as86/ld86--> setup    ─┼--> tools/build --> Image
+ # kernel etc --gcc/ld-----> system   ─┘
+
+输出Image布局：
+偏移        内容                        大小
+0x0000      bootsect                    512 字节
+0x0200      setup                       4 × 512 = 2048 字节
+0x0A00      system                      内核代码，长度不固定
+
+*/
 #include <stdio.h>	/* fprintf */
 #include <string.h>
 #include <stdlib.h>	/* contains exit */
@@ -43,17 +66,39 @@
 
 #define STRINGIFY(x) #x
 
+/**
+ * die - 打印错误信息并终止构建程序
+ * @str: 要输出到 stderr 的错误信息
+ *
+ * 把 str 写到 stderr 后调用 exit(1) 结束程序。
+ */
 void die(char * str)
 {
 	fprintf(stderr,"%s\n",str);
 	exit(1);
 }
 
+/**
+ * usage - 输出命令行用法并终止
+ *
+ * 通过 die() 输出 build 的命令行用法并以非零状态退出。
+ */
 void usage(void)
 {
 	die("Usage: build bootsect setup system [rootdev] [> image]");
 }
 
+/**
+ * main - 构建可启动的磁盘映像 Image
+ * @argc: 命令行参数个数，必须为 4 或 5
+ * @argv: 参数数组，依次为 bootsect、setup、system 和可选的根设备
+ *
+ * 校验三个输入文件的可执行文件头，把根设备号写入 bootsect 的 508/509 字节，
+ * 去掉文件头后依次输出 bootsect（512 字节）、setup（最多 4 个扇区）和 system 到 stdout；
+ * 若提供根设备参数，则从设备文件或 FLOPPY 解析主/次设备号并校验合法性，setup 不足部分补零。
+ *
+ * Return: 构建成功返回 0；任一步骤失败时通过 die() 以状态 1 退出。
+ */
 int main(int argc, char ** argv)
 {
 	int i,c,id;

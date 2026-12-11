@@ -1,16 +1,33 @@
+/*
+ * 字符串头文件：以内嵌（inline）函数形式定义所有字符串操作函数。
+ * 标准 C 库中也有同名头文件，但函数实现在标准库中，头文件只含声明；
+ * 这里虽然给出每个函数的实现，但每个函数都带 'extern' 和 'inline' 前缀，
+ * 即定义的是内联函数。若内联函数因某种原因不能嵌入调用代码，就会使用
+ * 内核函数库 lib/string.c 中定义的同名函数（该文件先定义 extern、inline 为空，
+ * 再包含本头文件，从而生成本头文件函数的另一份实现）。
+ *
+ * 为提高执行速度，大多数函数都经过大量手工优化，全部操作基本在寄存器中完成，
+ * 并广泛使用字符串指令，因此代码快而紧凑，但不太容易理解。
+ * 使用 gcc 编译，同时假定 ds=es 指向数据空间（这是常规情况）。
+ */
 #ifndef _STRING_H_
 #define _STRING_H_
 
 #ifndef NULL
-#define NULL ((void *) 0)
+#define NULL ((void *) 0) // 空指针
 #endif
 
 #ifndef _SIZE_T
 #define _SIZE_T
-typedef unsigned int size_t;
+typedef unsigned int size_t; // sizeof 返回的类型
 #endif
 
-extern char * strerror(int errno);
+extern char * strerror(int errno); // 根据出错号返回对应的出错信息字符串
+
+/* 上面英文注释大意为：本字符串头文件以内嵌函数形式定义所有字符串函数，需使用 gcc，
+   并假定 ds=es 数据空间。绝大多数字符串函数都经过大量手工优化，尤其是 strtok、
+   strstr、str[c]spn，它们能正常工作但不易理解；所有操作都在寄存器中完成，
+   使得函数快速整洁，-string 指令贯穿始终，使代码稍显晦涩 :-) */
 
 /*
  * This string-include defines all string functions as inline
@@ -24,6 +41,7 @@ extern char * strerror(int errno);
  *		(C) 1991 Linus Torvalds
  */
  
+/* 把 src 指向的字符串（含结尾 '\0'）复制到 dest，返回 dest。用 lodsb/stosb 逐字节复制。 */
 extern inline char * strcpy(char * dest,const char *src)
 {
 __asm__("cld\n"
@@ -35,6 +53,7 @@ __asm__("cld\n"
 return dest;
 }
 
+/* 最多从 src 复制 count 个字符到 dest：遇到 '\0' 则用 0 填满剩余字节，返回 dest。 */
 extern inline char * strncpy(char * dest,const char *src,int count)
 {
 __asm__("cld\n"
@@ -51,6 +70,7 @@ __asm__("cld\n"
 return dest;
 }
 
+/* 把 src 字符串连接到 dest 字符串末尾，返回 dest。先用 repne scasb 找到 dest 结尾。 */
 extern inline char * strcat(char * dest,const char * src)
 {
 __asm__("cld\n\t"
@@ -65,6 +85,7 @@ __asm__("cld\n\t"
 return dest;
 }
 
+/* 最多把 src 中 count 个字符连接到 dest 末尾，并补上结尾 '\0'，返回 dest。 */
 extern inline char * strncat(char * dest,const char * src,int count)
 {
 __asm__("cld\n\t"
@@ -85,6 +106,7 @@ __asm__("cld\n\t"
 return dest;
 }
 
+/* 比较两个字符串：相等返回 0，cs 大于 ct 返回 1，小于返回 -1。 */
 extern inline int strcmp(const char * cs,const char * ct)
 {
 register int __res __asm__("ax");
@@ -104,6 +126,7 @@ __asm__("cld\n"
 return __res;
 }
 
+/* 最多比较 count 个字符；若在 count 个字符内相等则返回 0，否则按字典序返回 1 或 -1。 */
 extern inline int strncmp(const char * cs,const char * ct,int count)
 {
 register int __res __asm__("ax");
@@ -125,6 +148,7 @@ __asm__("cld\n"
 return __res;
 }
 
+/* 在字符串 s 中查找字符 c 首次出现的位置，找到返回该指针，未找到返回 NULL。 */
 extern inline char * strchr(const char * s,char c)
 {
 register char * __res __asm__("ax");
@@ -142,6 +166,7 @@ __asm__("cld\n\t"
 return __res;
 }
 
+/* 在字符串 s 中查找字符 c 最后一次出现的位置，找到返回该指针，未找到返回 NULL。 */
 extern inline char * strrchr(const char * s,char c)
 {
 register char * __res __asm__("dx");
@@ -158,6 +183,7 @@ __asm__("cld\n\t"
 return __res;
 }
 
+/* 返回 cs 开头连续属于字符集 ct 的字符个数（即前缀中都在 ct 内的长度）。 */
 extern inline int strspn(const char * cs, const char * ct)
 {
 register char * __res __asm__("si");
@@ -182,6 +208,7 @@ __asm__("cld\n\t"
 return __res-cs;
 }
 
+/* 返回 cs 开头连续不属于字符集 ct 的字符个数（到第一个 ct 中字符为止的长度）。 */
 extern inline int strcspn(const char * cs, const char * ct)
 {
 register char * __res __asm__("si");
@@ -206,6 +233,7 @@ __asm__("cld\n\t"
 return __res-cs;
 }
 
+/* 在 cs 中查找第一个出现在字符集 ct 中的字符，返回其指针，未找到返回 NULL。 */
 extern inline char * strpbrk(const char * cs,const char * ct)
 {
 register char * __res __asm__("si");
@@ -233,6 +261,7 @@ __asm__("cld\n\t"
 return __res;
 }
 
+/* 在字符串 cs 中查找子串 ct 首次出现的位置，找到返回该指针，未找到返回 NULL。 */
 extern inline char * strstr(const char * cs,const char * ct)
 {
 register char * __res __asm__("ax");
@@ -260,6 +289,7 @@ __asm__("cld\n\t" \
 return __res;
 }
 
+/* 返回字符串 s 的长度（不含结尾 '\0'）。用 repne scasb 扫描到 0 为止。 */
 extern inline int strlen(const char * s)
 {
 register int __res __asm__("cx");
@@ -272,8 +302,11 @@ __asm__("cld\n\t"
 return __res;
 }
 
+/* strtok() 使用的静态状态指针，记录上一次分割后剩余字符串的位置。 */
 extern char * ___strtok;
 
+/* 按分隔符集合 ct 把字符串 s 分割成记号（token）：首次调用传入 s，后续调用传入 NULL，
+   每次返回一个记号的首指针，无更多记号时返回 NULL；函数会把分隔符替换为 '\0'。 */
 extern inline char * strtok(char * s,const char * ct)
 {
 register char * __res __asm__("si");
@@ -333,6 +366,7 @@ __asm__("testl %1,%1\n\t"
 return __res;
 }
 
+/* 从 src 复制 n 个字节到 dest（区域不重叠时），返回 dest。用 rep movsb 正向复制。 */
 extern inline void * memcpy(void * dest,const void * src, int n)
 {
 __asm__("cld\n\t"
@@ -343,6 +377,7 @@ __asm__("cld\n\t"
 return dest;
 }
 
+/* 与 memcpy 类似但允许区域重叠：dest 在 src 之前时正向复制，否则反向（std）复制。 */
 extern inline void * memmove(void * dest,const void * src, int n)
 {
 if (dest<src)
@@ -360,6 +395,7 @@ __asm__("std\n\t"
 return dest;
 }
 
+/* 比较 cs 与 ct 的前 count 个字节：相等返回 0，否则按字典序返回 1 或 -1。 */
 extern inline int memcmp(const void * cs,const void * ct,int count)
 {
 register int __res __asm__("ax");
@@ -376,6 +412,7 @@ __asm__("cld\n\t"
 return __res;
 }
 
+/* 在 cs 的前 count 个字节中查找字符 c，找到返回其指针，未找到或 count 为 0 返回 NULL。 */
 extern inline void * memchr(const void * cs,char c,int count)
 {
 register void * __res __asm__("di");
@@ -392,6 +429,7 @@ __asm__("cld\n\t"
 return __res;
 }
 
+/* 把 s 起始的 count 个字节都填充为字符 c，返回 s。用 rep stosb 实现。 */
 extern inline void * memset(void * s,char c,int count)
 {
 __asm__("cld\n\t"

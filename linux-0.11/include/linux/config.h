@@ -1,22 +1,24 @@
+/*
+ * 系统配置文件：配置键盘类型、根设备以及硬盘参数等。
+ */
 #ifndef _CONFIG_H
 #define _CONFIG_H
 
 /*
- * The root-device is no longer hard-coded. You can change the default
+ * 根设备不再是硬编码的。可以通过修改 boot/bootsect.s 中的 ROOT_DEV = XXX 一行
+ * 来改变默认的根设备。 You can change the default
  * root-device by changing the line ROOT_DEV = XXX in boot/bootsect.s
  */
 
 /*
- * define your keyboard here -
- * KBD_FINNISH for Finnish keyboards
- * KBD_US for US-type
- * KBD_GR for German keyboards
- * KBD_FR for Frech keyboard
+ * 在这里定义你的键盘类型：
+ * KBD_FINNISH —— 芬兰语键盘；KBD_US —— 美式键盘；
+ * KBD_GR —— 德语键盘；KBD_FR —— 法语键盘。
  */
 /*#define KBD_US */
 /*#define KBD_GR */
 /*#define KBD_FR */
-#define KBD_FINNISH
+#define KBD_FINNISH // 本系统默认使用芬兰语键盘
 
 /*
  * Normally, Linux can get the drive parameters from the BIOS at

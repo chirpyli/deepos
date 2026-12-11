@@ -1,3 +1,4 @@
+! 启动链路: BIOS → bootsect.s → setup.s → head.s → main()
 !
 !	setup.s		(C) 1991 Linus Torvalds
 !
@@ -11,6 +12,14 @@
 ! system to read them from there before the area is overwritten
 ! for buffer-blocks.
 !
+! setup.s 负责从BIOS获取系统数据，并将其放入系统内存中的适当位置。
+! setup.s 和 system 均已由 bootblock 加载。
+!
+! 本段代码向 BIOS 查询内存、磁盘及其他参数，并将它们保存到一个“安全”的位置：
+! 0x90000-0x901FF，即 bootblock 原先占用的区域。
+! 随后，保护模式下的 system 需要在该区域被 buffer blocks 覆盖之前，
+! 从该区域读取这些数据。
+
 
 ! NOTE! These had better be the same as in bootsect.s!
 

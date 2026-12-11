@@ -14,9 +14,22 @@
  * NOTE! Remember to change strerror() if you change this file!
  */
 
-extern int errno;
+/*
+ * 上面英文注释大意为：
+ * 好的，由于没有得到任何其他有关出错号的资料，只能使用与 MINIX 系统相同的出错号。
+ * 希望这些出错号是 POSIX 兼容的或者在一定程度上是，但我不知道（POSIX 也没有告诉我——
+ * 他们那该死的标准要收钱）。
+ * 我们没有使用 MINIX 那样的 _SIGN 技巧，所以内核的返回值必须自己辨别正负号。
+ * 注意！如果修改本文件，请记得同时修改 strerror()！
+ *
+ * 出错号头文件：定义 Linux 系统中各种出错码（出错号）的常量符号。
+ * errno 变量用于在库函数或系统调用失败时存放出错号：程序从返回的 -1 得知出错后，
+ * 可通过读取 errno 的值确定最后一次错误的具体原因（参见 lib/open.c 和 unistd.h）。
+ */
 
-#define ERROR		99
+extern int errno; // 出错号变量，定义在 lib/errno.c 中
+
+#define ERROR		99 // 一般错误
 #define EPERM		 1
 #define ENOENT		 2
 #define ESRCH		 3

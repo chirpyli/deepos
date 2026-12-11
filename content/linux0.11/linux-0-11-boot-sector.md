@@ -3,7 +3,7 @@ title: "Linux 0.11 启动扇区（bootsect）"
 slug: linux-0-11-boot-sector
 description: "从 BIOS 到 setup，讲清楚 bootsect 为什么存在、需要完成哪些工作，以及它如何用实模式 BIOS 中断把 setup 和 system 载入内存。"
 category: linux0.11
-order: 10
+order: 2
 tags: [linux-0.11, boot, bootsect, bios, real-mode]
 draft: false
 ---

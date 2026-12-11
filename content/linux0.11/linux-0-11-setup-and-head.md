@@ -3,7 +3,7 @@ title: "Linux 0.11 启动过程：从实模式到保护模式"
 slug: linux-0-11-setup-and-head
 description: "从 CPU 体系结构到保护模式，解释 setup.s 与 head.s 为什么这样设计：它们如何解决 BIOS 参数交接、搬运内核、A20、中断重映射、GDT/IDT、分页和进入 main() 等核心问题。"
 category: linux0.11
-order: 20
+order: 3
 tags: [linux-0.11,protected-mode, x86]
 draft: false
 ---

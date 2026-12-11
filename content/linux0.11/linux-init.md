@@ -3,7 +3,7 @@ title: "Linux 0.11 内核初始化与进程调度"
 slug: linux-init
 description: "从 main() 的内核初始化到 0 号进程、fork 与 schedule()，讲清楚 Linux 0.11 如何从单执行流进入多进程调度。"
 category: linux0.11
-order: 30
+order: 4
 tags: [linux-0.11, kernel-init, process-scheduling]
 draft: false
 ---

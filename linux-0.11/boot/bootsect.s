@@ -1,26 +1,24 @@
 !
-! SYS_SIZE is the number of clicks (16 bytes) to be loaded.
-! 0x3000 is 0x30000 bytes = 196kB, more than enough for current
-! versions of linux
+! SYS_SIZE 是要加载的 click 数量（每个 click 为 16 字节，早期 x86/Minix 相关代码中使用的一种计数单位）。
+! 0x3000 即 0x30000 字节 = 196kB，对当前版本的 Linux 来说绰绰有余。
 !
 SYSSIZE = 0x3000
 !
 !	bootsect.s		(C) 1991 Linus Torvalds
 !
-! bootsect.s is loaded at 0x7c00 by the bios-startup routines, and moves
-! iself out of the way to address 0x90000, and jumps there.
+! BIOS 启动例程将 bootsect.s 加载到 0x7c00，随后它把自身
+! 移到 0x90000 处，以让出原位置，并跳转到那里。
 !
-! It then loads 'setup' directly after itself (0x90200), and the system
-! at 0x10000, using BIOS interrupts. 
+! 然后，它使用 BIOS 中断将 setup 直接加载到自身之后（0x90200），
+! 并将 system 加载到 0x10000。
 !
-! NOTE! currently system is at most 8*65536 bytes long. This should be no
-! problem, even in the future. I want to keep it simple. This 512 kB
-! kernel size should be enough, especially as this doesn't contain the
-! buffer cache as in minix
+! 注意！当前 system 最长不超过 8*65536 字节。即使在将来，这也应该
+! 不成问题。我希望保持简单。这个 512 kB 的内核大小应该足够了，
+! 尤其是因为它不包含 Minix 中的 buffer cache。
 !
-! The loader has been made as simple as possible, and continuos
-! read errors will result in a unbreakable loop. Reboot by hand. It
-! loads pretty fast by getting whole sectors at a time whenever possible.
+! 加载程序已尽可能简单；连续读取错误会导致无法退出的循环。
+! 只能手工重启。
+! 它尽可能一次读取整个扇区，因此加载速度相当快。
 
 .globl begtext, begdata, begbss, endtext, enddata, endbss
 .text
@@ -32,10 +30,10 @@ begbss:
 .text
 
 SETUPLEN = 4				! nr of setup-sectors
-BOOTSEG  = 0x07c0			! original address of boot-sector
+BOOTSEG  = 0x07c0			! original address of boot-sector. BIOS 初始加载 bootsect 的位置
 INITSEG  = 0x9000			! we move boot here - out of the way
-SETUPSEG = 0x9020			! setup starts here
-SYSSEG   = 0x1000			! system loaded at 0x10000 (65536).
+SETUPSEG = 0x9020			! setup starts here. setup 被加载到这里
+SYSSEG   = 0x1000			! system loaded at 0x10000 (65536).  kernel system 被加载到这里
 ENDSEG   = SYSSEG + SYSSIZE		! where to stop loading
 
 ! ROOT_DEV:	0x000 - same type of floppy as boot.
@@ -258,3 +256,26 @@ endtext:
 enddata:
 .bss
 endbss:
+
+! 启动顺序: BIOS(按启动顺序选择启动设备,读取第一个扇区,装入0x7c00) → bootsect(加载setup和system, 跳转到setup) → setup(从BIOS获取系统数据,设置系统参数,准备进入保护模式) → 进入kernel(32位内核)
+! Linux 0.11的第一阶段引导程序, 运行在x86实模式下。
+! 负责“把Linux 0.11的setup和kernel从启动盘读进内存, 并把控制权交给setup”。
+
+/*
+x86上电后:
+
+CPU 复位
+→ 从 F000:FFF0 开始执行 BIOS ROM
+→ POST 自检、初始化硬件
+→ 按CMOS/UEFI设置中的启动顺序选择设备
+→ 读取启动设备的第一个扇区
+→ 装入 0000:7C00
+→ 检查扇区末尾的 0xAA55
+→ 跳转到 0000:7C00 执行
+
+第一个扇区取决于启动设备：
+- 软盘： 第一个扇区就是引导扇区，linux 0.11的bootsect就是被写入软盘第一个扇区的。BIOS读取后装入0x7c00，然后执行。
+- 硬盘： 第一个扇区是MBR.
+- UEFI: UEFI 不走传统 BIOS 的 0x7C00 流程。它读取 EFI 系统分区（ESP）中的 FAT 文件系统，找到并执行：\EFI\BOOT\BOOTX64.EFI
+
+ */

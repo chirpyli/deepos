@@ -1,9 +1,8 @@
 # Linux 0.11 QEMU 调试副本现代化适配方案
 
-日期：2026-12-04  
-目标目录：`debug/linux-0.11-qemu/`  
+日期：2026-12-04
+目标目录：`debug/linux-0.11-qemu/`
 目标：在不改变原版语义的前提下，使该副本能用现代工具链编译、用 QEMU 启动、用 GDB 进行源码级调试。
-
 
 ## 1. 现状与目标边界
 
@@ -44,27 +43,27 @@
 
 采用“**保留 16 位引导工具链 + 32 位内核现代化工具链 + 最小源码补丁**”的组合：
 
-| 部分 | 方案 | 理由 |
-| --- | --- | --- |
-| 16 位 bootsect/setup | 继续用 `as86 -0 -a` / `ld86 -0 -s`，安装 `bin86` | 引导代码语法特殊，重写为 gas 风险高且无学习收益 |
-| 32 位内核 C 代码 | 用 `gcc -m32` | 保留原版 C 代码结构 |
-| 32 位汇编 | 用 `as --32` / `ld -m elf_i386` | 现代 binutils 稳定可用 |
-| C/汇编符号约定 | 给 GCC 加 `-fleading-underscore` | **关键决策**：保留原版汇编中的 `_current`、`_main` 等符号，避免大规模改汇编 |
-| 内核可执行格式 | `ld` 产出 ELF 用于调试，`objcopy -O binary` 产出裸二进制用于 `tools/build` | 同时满足 GDB 符号和 0.11 镜像格式 |
-| `tools/build.c` | 将 `GCC_HEADER` 从 1024 改为 0，并移除 a.out 头校验 | 原始 `build.c` 假定旧的 1024 字节编译器头 |
-| `ROOT_DEV` | 在 `Makefile` 中设为空值，走 `build.c` 默认 `(3, 6)` | 现代主机没有 `/dev/hd6`，传设备路径会让 `stat()` 失败 |
-| 根文件系统 | 使用 oldlinux 的 `hdc-0.11.img`，并在 QEMU 中提供两块 IDE 盘 | 提供 `/bin/sh`、`/etc/rc`，并确保 BIOS 报告第二块硬盘 |
-| 调试 | QEMU `-s -S` + GDB `target remote :1234` | 源码级调试体验好，适合学习 |
+| 部分                 | 方案                                                                             | 理由                                                                                  |
+| -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| 16 位 bootsect/setup | 继续用 `as86 -0 -a` / `ld86 -0 -s`，安装 `bin86`                           | 引导代码语法特殊，重写为 gas 风险高且无学习收益                                       |
+| 32 位内核 C 代码     | 用 `gcc -m32`                                                                  | 保留原版 C 代码结构                                                                   |
+| 32 位汇编            | 用 `as --32` / `ld -m elf_i386`                                              | 现代 binutils 稳定可用                                                                |
+| C/汇编符号约定       | 给 GCC 加 `-fleading-underscore`                                               | **关键决策**：保留原版汇编中的 `_current`、`_main` 等符号，避免大规模改汇编 |
+| 内核可执行格式       | `ld` 产出 ELF 用于调试，`objcopy -O binary` 产出裸二进制用于 `tools/build` | 同时满足 GDB 符号和 0.11 镜像格式                                                     |
+| `tools/build.c`    | 将 `GCC_HEADER` 从 1024 改为 0，并移除 a.out 头校验                            | 原始 `build.c` 假定旧的 1024 字节编译器头                                           |
+| `ROOT_DEV`         | 在 `Makefile` 中设为空值，走 `build.c` 默认 `(3, 6)`                       | 现代主机没有 `/dev/hd6`，传设备路径会让 `stat()` 失败                             |
+| 根文件系统           | 使用 oldlinux 的 `hdc-0.11.img`，并在 QEMU 中提供两块 IDE 盘                   | 提供 `/bin/sh`、`/etc/rc`，并确保 BIOS 报告第二块硬盘                             |
+| 调试                 | QEMU `-s -S` + GDB `target remote :1234`                                     | 源码级调试体验好，适合学习                                                            |
 
 ## 3. 为什么不全改源码或只改 Makefile
 
-- 如果采用第三方仓库那种“删除所有下划线”的方案，需要改 `head.s`、`system_call.s`、`page.s`、`sched.h` 等大量文件。实测某最小移植仓库与原版有约 70 个文件差异，不利于把源码当作原始教材阅读。
 - 如果只改 `Makefile`，会遗漏：
   - C 符号前导下划线差异；
   - inline asm 约束变化；
   - `tools/build.c` 对旧 a.out 头的依赖；
   - GCC 10+ 默认 `-fno-common` 导致的重复定义；
   - PIE 默认开启导致的链接格式问题。
+- 如果采用第三方仓库那种“删除所有下划线”的方案，需要改 `head.s`、`system_call.s`、`page.s`、`sched.h` 等大量文件。实测某最小移植仓库与原版有约 70 个文件差异，不利于把源码当作原始教材阅读。
 - 因此采用 `-fleading-underscore` 是关键：它把现代 GCC 的符号命名拉回 1991 年约定，能让绝大多数汇编和内联汇编保持原样。
 
 ## 4. 实施步骤
@@ -172,16 +171,16 @@ tools/build boot/bootsect boot/setup tools/kernel $(ROOT_DEV) > Image
 
 预期问题与处理方向：
 
-| 位置 | 预期问题 | 处理原则 |
-| --- | --- | --- |
-| `include/unistd.h`、`init/main.c` | `static inline fork/pause` 与非 static 声明冲突 | 用条件宏隔离，并给 `fork`/`pause` 加 `__attribute__((always_inline))`，必须反汇编确认没有生成 `call fork`/`call pause` |
-| `include/linux/sched.h` | `_set_base` / `_set_limit` 的 `"dx"` clobber 被 GCC 13 拒绝 | 删除无效 clobber；同时把被写入的内存操作数从 `"m"` 改为正确约束：`_set_base` 三个操作数改 `"=m"`，`_set_limit` 中被只写的 `%0` 改 `"=m"`、被读写的 `%1` 改 `"+m"` |
-| `include/linux/sched.h` | `switch_to` 的 `ljmp %0` | 现代 gas 需改为 `ljmp *%0` 才表示通过内存操作数间接远跳转；这是必改项，不是可选项 |
-| `kernel/blk_drv/blk.h` | 预处理指令兼容 | 只改语法，不改设备号逻辑 |
-| 各 `.s` 文件 | `.align` 语义变化 | 先不动；若启动异常，再逐项核对 `head.s`、`system_call.s` 的对齐 |
-| 全局 C 定义 | 重复定义 | 用 `-fcommon` 解决，不逐个改源码 |
-| 隐式函数声明 | GCC 警告 | 默认只警告不阻止；若影响语义再补声明 |
-| 链接阶段 | 出现 `__udivdi3`、`__ashldi3` 等 libgcc 符号 | 当前源码似乎没有 64 位运算，风险较低；若出现，在链接命令中加入 `$(gcc -m32 -print-libgcc-file-name)` |
+| 位置                                  | 预期问题                                                          | 处理原则                                                                                                                                                                          |
+| ------------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `include/unistd.h`、`init/main.c` | `static inline fork/pause` 与非 static 声明冲突                 | 用条件宏隔离，并给 `fork`/`pause` 加 `__attribute__((always_inline))`，必须反汇编确认没有生成 `call fork`/`call pause`                                                  |
+| `include/linux/sched.h`             | `_set_base` / `_set_limit` 的 `"dx"` clobber 被 GCC 13 拒绝 | 删除无效 clobber；同时把被写入的内存操作数从 `"m"` 改为正确约束：`_set_base` 三个操作数改 `"=m"`，`_set_limit` 中被只写的 `%0` 改 `"=m"`、被读写的 `%1` 改 `"+m"` |
+| `include/linux/sched.h`             | `switch_to` 的 `ljmp %0`                                      | 现代 gas 需改为 `ljmp *%0` 才表示通过内存操作数间接远跳转；这是必改项，不是可选项                                                                                               |
+| `kernel/blk_drv/blk.h`              | 预处理指令兼容                                                    | 只改语法，不改设备号逻辑                                                                                                                                                          |
+| 各 `.s` 文件                        | `.align` 语义变化                                               | 先不动；若启动异常，再逐项核对 `head.s`、`system_call.s` 的对齐                                                                                                               |
+| 全局 C 定义                           | 重复定义                                                          | 用 `-fcommon` 解决，不逐个改源码                                                                                                                                                |
+| 隐式函数声明                          | GCC 警告                                                          | 默认只警告不阻止；若影响语义再补声明                                                                                                                                              |
+| 链接阶段                              | 出现 `__udivdi3`、`__ashldi3` 等 libgcc 符号                  | 当前源码似乎没有 64 位运算，风险较低；若出现，在链接命令中加入 `$(gcc -m32 -print-libgcc-file-name)`                                                                            |
 
 严格禁止：
 
@@ -228,7 +227,7 @@ start:
 	  -display curses
 ```
 
-使用 `qemu-system-i386`，不要默认用 `qemu-system-x86_64`。  
+使用 `qemu-system-i386`，不要默认用 `qemu-system-x86_64`。
 使用 `-display curses` 便于终端环境运行；图形桌面环境可去掉该参数。
 
 启动成功标志：

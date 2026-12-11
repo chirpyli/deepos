@@ -1,7 +1,8 @@
-#
+# 请注意，linux-0.11使用的是1991年代的工具链，现代工具链已经不支持gas/gld/gar等命令。需要进行改造
+# 
 # if you want the ram-disk device, define this to be the
 # size in blocks.
-#
+# 如果需要启用ramdisk设备，就在这里定义它的大小，单位是“块”。
 RAMDISK = #-DRAMDISK=512
 
 AS86	=as86 -0 -a
@@ -36,7 +37,18 @@ LIBS	=lib/lib.a
 	$(CC) $(CFLAGS) \
 	-nostdinc -Iinclude -c -o $*.o $<
 
+# 构建可启动的内核镜像Image，包含：
+# 1. bootsect：引导扇区，是BIOS启动时加载的第一个扇区
+# 2. setup：setup程序，负责探测硬件参数、进入保护模式前的准备等
+# 3. system: 内核主体
+# 未包含根文件系统
 all:	Image
+
+# 构建关系：
+# bootsect.s --as86/ld86--> bootsect ─┐
+# setup.s    --as86/ld86--> setup    ─┼--> tools/build --> Image
+# kernel etc --gcc/ld-----> system   ─┘
+
 
 Image: boot/bootsect boot/setup tools/system tools/build
 	tools/build boot/bootsect boot/setup tools/system $(ROOT_DEV) > Image

@@ -3,7 +3,7 @@ title: Linux 0.11版本源码目录结构
 slug: linux-0-11-source-code-struct
 description: linux-0.11 共 约1.3万行代码，是早期Linux典型的单内核结构：引导代码、内核核心、内存管理、文件系统、设备驱动和少量用户态库按功能直接分目录，没有后来版本的 arch/、drivers/ 等分层。
 category: linux0.11
-order: 100
+order: 1
 tags: [linux-0.11, kernel, source-code]
 draft: false
 ---
