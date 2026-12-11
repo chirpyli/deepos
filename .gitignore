@@ -65,6 +65,9 @@ archive/*.pdf
 /website/docs/
 .venv/
 __pycache__/
+# Local debug workspace
+/debug/
+
 # Linux 0.11 QEMU 构建产物
 debug/linux-0.11-qemu/Image
 debug/linux-0.11-qemu/System.map
@@ -81,3 +84,5 @@ debug/linux-0.11-qemu/kernel/chr_drv/keyboard.s
 compile_commands.json
 .cache/
 scripts/
+.clangd
+compile_flags.txt
