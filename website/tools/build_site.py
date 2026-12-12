@@ -56,10 +56,12 @@ PREFIX = "../../"
 
 CATEGORY_LABELS = {
     "overview": "总览",
+    "cpu": "CPU",
     "linux0.11": "Linux 0.11 内核",
 }
 CATEGORY_ORDER = [
     "overview",
+    "cpu",
     "linux0.11",
 ]
 
